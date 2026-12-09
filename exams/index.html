@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>לוח מבחנים · י13 + ח6</title>
+<meta name="theme-color" content="#16213A">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="מבחנים">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -380,22 +386,76 @@ setCls(state.cls);
 setView(saved==="cal"?"cal":"list");
 
 
-async function load(){
-  try{
-    const r=await fetch("events.json?t="+Date.now(),{cache:"no-store"});
-    if(!r.ok) throw new Error(r.status);
-    const data=await r.json();
-    if(!Array.isArray(data)||!data.length) throw new Error("empty");
-    events=data;
-    $("status").textContent="מתעדכן אוטומטית · עדכון אחרון: "+STAMP;
-  }catch(err){
-    $("status").textContent="אין כרגע חיבור. מוצג המידע השמור במכשיר.";
-    try{const raw=localStorage.getItem(LS); if(raw) events=JSON.parse(raw);}catch(e){}
+const SHEET_ID="1CnZ3ZyDrr4gLSvLY7lqSLkf3uWukZDehprKN8G-i-Vc";
+const SHEET_CSV="https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?tqx=out:csv";
+const TYPE_HE={"מבחן":"exam","מבחן בחירה":"elect","חג / חופשה":"hol","חג":"hol","חופשה":"hol","אירוע":"evt"};
+
+function parseCSV(text){
+  const rows=[];let row=[],cell="",q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){cell+='"';i++;} else q=false; } else cell+=c; }
+    else if(c==='"') q=true;
+    else if(c===","){ row.push(cell); cell=""; }
+    else if(c==="\n"){ row.push(cell); rows.push(row); row=[]; cell=""; }
+    else if(c!=="\r") cell+=c;
   }
-  try{localStorage.setItem(LS,JSON.stringify(events));}catch(e){}
+  if(cell.length||row.length){ row.push(cell); rows.push(row); }
+  return rows;
+}
+function toISO(v){
+  v=(v||"").trim();
+  let m=v.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+  if(m) return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");
+  m=v.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m?m[0]:"";
+}
+function fromSheet(text){
+  const rows=parseCSV(text).filter(r=>r.some(c=>(c||"").trim()));
+  if(rows.length<2) return [];
+  const head=rows[0].map(h=>(h||"").trim());
+  const ix=n=>head.findIndex(h=>h===n);
+  const iD=ix("תאריך"),iC=ix("כיתה"),iT=ix("סוג"),iN=ix("תיאור"),iO=ix("הערות");
+  if(iD<0||iN<0) return [];
+  const out=[];
+  rows.slice(1).forEach((r,n)=>{
+    const date=toISO(r[iD]), title=(r[iN]||"").trim();
+    if(!date||!title) return;
+    out.push({id:"g"+n,date,cls:((r[iC]||"").trim()||DEF_CLS),
+      type:TYPE_HE[(r[iT]||"").trim()]||"evt",title,note:(iO>=0?(r[iO]||"").trim():"")});
+  });
+  return out;
+}
+function stamp(){const d=new Date();return d.getDate()+"."+(d.getMonth()+1)+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
+
+async function load(){
+  let src="";
+  try{
+    const r=await fetch(SHEET_CSV,{cache:"no-store"});
+    if(!r.ok) throw new Error(r.status);
+    const data=fromSheet(await r.text());
+    if(data.length<5) throw new Error("thin");
+    events=data; src="הגיליון";
+  }catch(err){
+    try{
+      const r=await fetch("events.json?t="+Date.now(),{cache:"no-store"});
+      if(!r.ok) throw new Error(r.status);
+      const data=await r.json();
+      if(!Array.isArray(data)||!data.length) throw new Error("empty");
+      events=data; src="גיבוי";
+    }catch(e2){
+      try{const raw=localStorage.getItem(LS); if(raw){events=JSON.parse(raw); src="שמור";}}catch(e3){}
+    }
+  }
+  if(src==="הגיליון") $("status").textContent="מתעדכן מהגיליון · נטען "+stamp();
+  else if(src==="גיבוי") $("status").textContent="מוצג מהגיבוי בשרת · נטען "+stamp();
+  else if(src==="שמור") $("status").textContent="אין חיבור · מוצגת הגרסה האחרונה שנשמרה במכשיר";
+  else $("status").textContent="לא הצלחנו לטעון את הנתונים. נסו לרענן.";
+  if(src==="הגיליון"||src==="גיבוי"){ try{localStorage.setItem(LS,JSON.stringify(events));}catch(e){} }
   render();
 }
 load();
+if("serviceWorker" in navigator){ addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{})); }
 </script>
 </body>
 </html>
