@@ -170,7 +170,9 @@ const LS="y13-events-v2";
 const STAMP="9.12.2026";
 const CLASSES=["י13","ח6"];
 const DEF_CLS="י13";
-const clsOf=e=>CLASSES.includes(e.cls)?e.cls:DEF_CLS;
+const ALL="";
+const clsOf=e=>CLASSES.includes(e.cls)?e.cls:(e.cls==null?DEF_CLS:ALL);
+const clsLabel=e=>clsOf(e)===ALL?"שתי הכיתות":clsOf(e);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
@@ -203,7 +205,7 @@ async function remove(id){
 
 /* ---------- derived ---------- */
 function sorted(){return [...events].filter(e=>e.date&&/^\d{4}-\d{2}-\d{2}$/.test(e.date)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.title||"").localeCompare(b.title||""));}
-function base(){return sorted().filter(e=>state.cls==="all"||clsOf(e)===state.cls);}
+function base(){return sorted().filter(e=>state.cls==="all"||clsOf(e)===state.cls||clsOf(e)===ALL);}
 function byDay(){const m={};base().forEach(e=>{(m[e.date]??=[]).push(e);});return m;}
 function items(){
   const out=[];
@@ -240,7 +242,7 @@ function renderList(){
     r.className="row "+i.type+(i.end<today?" past":"");
     const range=i.end>i.start;
     r.innerHTML=`<div class="dt">${range?fmt(i.start)+"–"+fmt(i.end):fmt(i.start)}<small>${range?DOWS[i.start.getDay()]+"–"+DOWS[i.end.getDay()]:"יום "+DOWS[i.start.getDay()]}</small></div>
-      <div><div class="ti">${state.cls==="all"?`<span class="badge">${esc(clsOf(i))}</span>`:""}${esc(i.title)}</div>${i.note?`<div class="de">${esc(i.note)}</div>`:""}</div>${canWrite?'<span class="ed">עריכה</span>':""}`;
+      <div><div class="ti">${state.cls==="all"?`<span class="badge">${esc(clsLabel(i))}</span>`:""}${esc(i.title)}</div>${i.note?`<div class="de">${esc(i.note)}</div>`:""}</div>${canWrite?'<span class="ed">עריכה</span>':""}`;
     r.onclick=()=>{ if(range){ state.month=new Date(i.start.getFullYear(),i.start.getMonth(),1); state.sel=key(i.start); setView("cal"); showDetail(i.start);} else openEdit(events.find(e=>e.id===i.id)); };
     el.appendChild(r);
   });
@@ -258,7 +260,7 @@ function renderCal(){
     const c=document.createElement("button");
     c.className="cell"+(dt.getDay()>=5?" weekend":"")+(+dt===+today?" today":"")+(state.sel===k?" sel":"");
     c.setAttribute("aria-label",`${d} ${MONTHS[m]}${evs.length?": "+evs.map(e=>e.title).join(", "):""}`);
-    c.innerHTML=`<span class="num">${d}</span>`+evs.map(e=>`<span class="ev ${e.type}">${state.cls==="all"?esc(clsOf(e))+" · ":""}${esc(e.title)}</span>`).join("");
+    c.innerHTML=`<span class="num">${d}</span>`+evs.map(e=>`<span class="ev ${e.type}">${state.cls==="all"&&clsOf(e)!==ALL?esc(clsOf(e))+" · ":""}${esc(e.title)}</span>`).join("");
     c.onclick=()=>{state.sel=k;renderCal();showDetail(dt);};
     g.appendChild(c);
   }
@@ -268,7 +270,7 @@ function showDetail(dt){
   const k=key(dt), evs=(byDay()[k]||[]);
   const el=$("detail");
   el.innerHTML=`<h3>יום ${DOWS[dt.getDay()]}, ${fmt(dt)}.${dt.getFullYear()}</h3>`+
-    (evs.length?evs.map(e=>`<button class="item ${e.type}" data-id="${esc(e.id)}"><b>${state.cls==="all"?esc(clsOf(e))+" · ":""}${esc(e.title)}</b>${e.note?`<br><span style="color:var(--muted);font-size:14px">${esc(e.note)}</span>`:""}</button>`).join(""):'<p class="empty-msg">אין מבחנים או אירועים ביום הזה.</p>')+
+    (evs.length?evs.map(e=>`<button class="item ${e.type}" data-id="${esc(e.id)}"><b>${state.cls==="all"&&clsOf(e)!==ALL?esc(clsOf(e))+" · ":""}${esc(e.title)}</b>${e.note?`<br><span style="color:var(--muted);font-size:14px">${esc(e.note)}</span>`:""}</button>`).join(""):'<p class="empty-msg">אין מבחנים או אירועים ביום הזה.</p>')+
     `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">${evs.length?`<button class="btn" id="icsDay">הוספת היום ליומן</button>`:""}${canWrite?`<button class="btn" id="addHere">+ הוספה ביום הזה</button>`:""}</div>`;
   el.querySelectorAll(".item").forEach(b=>b.onclick=()=>openEdit(events.find(e=>e.id===b.dataset.id)));
   const ah=$("addHere"); if(ah) ah.onclick=()=>openEdit(null,k);
@@ -356,9 +358,9 @@ function icsText(list){
   list.forEach(e=>{
     const d=parse(e.date), n=new Date(d);n.setDate(n.getDate()+1);
     L.push("BEGIN:VEVENT","UID:"+e.id+"@y13","DTSTAMP:"+stamp,"DTSTART;VALUE=DATE:"+ymd(d),"DTEND;VALUE=DATE:"+ymd(n),
-      "SUMMARY:"+escI(clsOf(e)+": "+e.title),"TRANSP:TRANSPARENT");
+      "SUMMARY:"+escI((clsOf(e)||"בית ספר")+": "+e.title),"TRANSP:TRANSPARENT");
     if(e.note) L.push("DESCRIPTION:"+escI(e.note));
-    if(e.type==="exam"||e.type==="elect") L.push("BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+escI(clsOf(e)+": "+e.title),"TRIGGER:-PT63H","END:VALARM");
+    if(e.type==="exam"||e.type==="elect") L.push("BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+escI((clsOf(e)||"בית ספר")+": "+e.title),"TRIGGER:-PT63H","END:VALARM");
     L.push("END:VEVENT");
   });
   L.push("END:VCALENDAR"); return L.join("\r\n");
@@ -386,7 +388,7 @@ setCls(state.cls);
 setView(saved==="cal"?"cal":"list");
 
 
-const SHEET_ID="1CnZ3ZyDrr4gLSvLY7lqSLkf3uWukZDehprKN8G-i-Vc";
+const SHEET_ID="1heM8iMsidyT6ASJxwXjSKMfaPIKDwdrEtKzKtQukskY";
 const SHEET_CSV="https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?tqx=out:csv";
 const TYPE_HE={"מבחן":"exam","מבחן בחירה":"elect","חג / חופשה":"hol","חג":"hol","חופשה":"hol","אירוע":"evt"};
 
@@ -421,7 +423,7 @@ function fromSheet(text){
   rows.slice(1).forEach((r,n)=>{
     const date=toISO(r[iD]), title=(r[iN]||"").trim();
     if(!date||!title) return;
-    out.push({id:"g"+n,date,cls:((r[iC]||"").trim()||DEF_CLS),
+    out.push({id:"g"+n,date,cls:(r[iC]||"").trim(),
       type:TYPE_HE[(r[iT]||"").trim()]||"evt",title,note:(iO>=0?(r[iO]||"").trim():"")});
   });
   return out;
