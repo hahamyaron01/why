@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>לוח מבחנים · י13 + ח6</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F3F5F9;--surface:#FFFFFF;--ink:#16213A;--muted:#5E6A82;--line:#DDE2EC;
+  --exam:#C0265E;--exam-bg:#FBE6EE;--elect:#6541B8;--elect-bg:#EEE8FA;
+  --hol:#1F7A55;--hol-bg:#E2F3EA;--evt:#2A5FC4;--evt-bg:#E4ECFA;--today:#F2B705;--danger:#B42318;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10151F;--surface:#18202D;--ink:#E8ECF4;--muted:#98A3B8;--line:#2A3444;
+  --exam:#FF6F9C;--exam-bg:#3A1D2A;--elect:#B39BFF;--elect-bg:#2A2342;--hol:#5FD39F;--hol-bg:#173529;--evt:#7FA8FF;--evt-bg:#1C2A45;--danger:#FF8A80;}}
+:root[data-theme="dark"]{
+  --bg:#10151F;--surface:#18202D;--ink:#E8ECF4;--muted:#98A3B8;--line:#2A3444;
+  --exam:#FF6F9C;--exam-bg:#3A1D2A;--elect:#B39BFF;--elect-bg:#2A2342;--hol:#5FD39F;--hol-bg:#173529;--evt:#7FA8FF;--evt-bg:#1C2A45;--danger:#FF8A80;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Assistant",system-ui,"Segoe UI",Arial,sans-serif;font-size:16px;line-height:1.5}
+.wrap{max-width:860px;margin:0 auto;padding:20px 16px 100px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+h1{font-family:"Rubik","Assistant",sans-serif;font-weight:800;font-size:clamp(34px,8vw,56px);line-height:1;margin:6px 0 4px}
+.sub{color:var(--muted);margin:0 0 4px}
+.status{font-size:13px;color:var(--muted);margin:0 0 16px}
+.next{background:var(--ink);color:var(--bg);border-radius:18px;padding:18px 20px;display:flex;gap:18px;align-items:center;margin-bottom:18px}
+.next .n{font-family:"Rubik",sans-serif;font-weight:800;font-size:52px;line-height:.9;min-width:64px;text-align:center}
+.next .n small{display:block;font-size:14px;font-weight:500;opacity:.75;margin-top:6px}
+.next .t{font-weight:700;font-size:19px;line-height:1.3}.next .d{opacity:.75;font-size:15px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--ink);font:inherit;font-weight:700;padding:8px 16px;border-radius:9px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;padding:5px 11px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.chip[aria-pressed="false"]{opacity:.45}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--today);outline-offset:2px}
+.toggle{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);cursor:pointer}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:700;padding:9px 14px;border-radius:12px;cursor:pointer}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.danger{color:var(--danger);border-color:var(--danger);background:transparent}
+.fab{position:fixed;bottom:20px;left:20px;z-index:5;border:0;background:var(--ink);color:var(--bg);font:inherit;font-weight:700;font-size:17px;padding:14px 22px;border-radius:999px;box-shadow:0 6px 20px rgba(22,33,58,.3);cursor:pointer}
+.month-h{font-family:"Rubik",sans-serif;font-weight:700;font-size:20px;margin:26px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
+.month-h span{font-family:"Assistant",sans-serif;font-size:14px;color:var(--muted);font-weight:600}
+.row{width:100%;text-align:start;font:inherit;color:inherit;display:grid;grid-template-columns:78px 1fr auto;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px;align-items:center;border-inline-start:5px solid var(--c);cursor:pointer}
+.row.past{opacity:.5}
+.row .dt{font-family:"Rubik",sans-serif;font-weight:700;font-size:18px;line-height:1.1}
+.row .dt small{display:block;font-family:"Assistant";font-weight:600;font-size:13px;color:var(--muted)}
+.row .ti{font-weight:700}.row .de{font-size:14px;color:var(--muted)}
+.row.exam .ti,.row.elect .ti{color:var(--c)}
+.row .ed{color:var(--muted);font-size:14px}
+.badge{display:inline-block;font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-inline-end:6px;color:var(--muted)}
+.calnav{display:flex;align-items:center;justify-content:space-between;margin:8px 0 10px}
+.calnav h2{font-family:"Rubik",sans-serif;font-size:24px;margin:0}
+.calnav button{border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:20px;width:44px;height:44px;border-radius:12px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow{text-align:center;font-size:13px;font-weight:700;color:var(--muted);padding:4px 0}
+.cell{background:var(--surface);border:1px solid var(--line);border-radius:10px;min-height:96px;padding:4px;display:flex;flex-direction:column;gap:3px;cursor:pointer;text-align:start;font:inherit;color:inherit}
+.cell.empty{background:transparent;border-color:transparent;cursor:default}
+.cell.weekend{background:color-mix(in srgb,var(--surface) 70%,var(--bg))}
+.cell .num{font-family:"Rubik",sans-serif;font-weight:700;font-size:14px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%}
+.cell.today .num{background:var(--today);color:#16213A}
+.cell.sel{outline:2px solid var(--ink)}
+.ev{font-size:12px;font-weight:700;line-height:1.2;padding:2px 4px;border-radius:5px;background:var(--cb);color:var(--c);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.detail{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.detail h3{margin:0 0 8px;font-family:"Rubik",sans-serif;font-size:18px}
+.detail .item{display:block;width:100%;text-align:start;font:inherit;color:inherit;background:var(--cb);border:0;border-radius:10px;padding:8px 10px;margin-bottom:6px;cursor:pointer}
+.detail .item b{color:var(--c)}
+.empty-msg{color:var(--muted)}
+.exam{--c:var(--exam);--cb:var(--exam-bg)}.elect{--c:var(--elect);--cb:var(--elect-bg)}.hol{--c:var(--hol);--cb:var(--hol-bg)}.evt{--c:var(--evt);--cb:var(--evt-bg)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px;padding-top:16px;border-top:1px solid var(--line)}
+dialog{border:0;border-radius:18px;padding:0;width:min(480px,94vw);background:var(--surface);color:var(--ink)}
+dialog::backdrop{background:rgba(10,15,25,.5)}
+dialog form{padding:20px}
+dialog h3{font-family:"Rubik",sans-serif;margin:0 0 14px;font-size:22px}
+label.f{display:block;font-weight:700;font-size:14px;margin:0 0 12px}
+label.f input,label.f select,label.f textarea{display:block;width:100%;margin-top:4px;font:inherit;font-weight:400;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 12px}
+.types label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;font-weight:600;font-size:15px}
+.types label:has(input:checked){background:var(--cb);border-color:var(--c);color:var(--c)}
+.actions{display:flex;gap:8px;justify-content:space-between;margin-top:6px}
+.actions div{display:flex;gap:8px}
+.err{color:var(--danger);font-size:14px;min-height:20px;margin:0 0 6px}
+.toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media (max-width:560px){.cell{min-height:58px;padding:3px}.ev{font-size:0;padding:0;height:6px;border-radius:3px;background:var(--c)}.row{grid-template-columns:64px 1fr auto}}
+@media (prefers-reduced-motion: reduce){.toast{transition:none}}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="h1">י13</h1>
+  <p class="sub">לוח מבחנים ואירועים · תשפ"ז</p>
+  <div class="seg" id="clsSeg" role="group" aria-label="כיתה" style="margin:2px 0 10px"></div>
+  <p class="status" id="status">טוען…</p>
+
+  <div class="next" id="next"></div>
+
+  <div class="bar">
+    <div class="seg" role="group" aria-label="תצוגה">
+      <button id="vList" aria-pressed="true">רשימה</button>
+      <button id="vCal" aria-pressed="false">לוח חודשי</button>
+    </div>
+    <label class="toggle" id="pastWrap"><input type="checkbox" id="showPast"> הצג תאריכים שעברו</label>
+  </div>
+  <div class="chips" id="chips"></div>
+
+  <section id="list"></section>
+
+  <section id="cal" class="hidden">
+    <div class="calnav">
+      <button id="prev" aria-label="חודש קודם">›</button>
+      <h2 id="mTitle"></h2>
+      <button id="nextM" aria-label="חודש הבא">‹</button>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="detail" id="detail"><p class="empty-msg">בחרו יום בלוח כדי לראות פרטים או להוסיף.</p></div>
+  </section>
+
+  <div class="tools">
+    <button class="btn" id="dlIcs">כל המבחנים והאירועים ליומן</button>
+    
+  </div>
+</div>
+
+<button class="fab hidden" id="addBtn">+ הוספה</button>
+<div class="toast" id="toast" role="status"></div>
+
+<dialog id="dlg">
+  <form method="dialog" id="form">
+    <h3 id="dlgTitle">הוספת מבחן או אירוע</h3>
+    <div style="font-weight:700;font-size:14px">כיתה</div>
+    <div class="types" id="clsTypes"></div>
+    <label class="f">תאריך<input type="date" id="fDate" required></label>
+    <div style="font-weight:700;font-size:14px">סוג</div>
+    <div class="types">
+      <label class="exam"><input type="radio" name="t" value="exam" checked> מבחן</label>
+      <label class="elect"><input type="radio" name="t" value="elect"> מבחן בחירה</label>
+      <label class="evt"><input type="radio" name="t" value="evt"> אירוע</label>
+      <label class="hol"><input type="radio" name="t" value="hol"> חג / חופשה</label>
+    </div>
+    <label class="f">תיאור<input type="text" id="fTitle" required maxlength="120" placeholder="למשל: מבחן בספרות"></label>
+    <label class="f">הערות<textarea id="fNote" maxlength="500" placeholder="חומר למבחן, שעה, מה להביא…"></textarea></label>
+    <p class="err" id="fErr"></p>
+    <div class="actions">
+      <div><button type="button" class="btn danger hidden" id="fDel">מחיקה</button><button type="button" class="btn hidden" id="fIcs">הוספה ליומן</button></div>
+      <div><button type="button" class="btn" id="fCancel">ביטול</button><button type="submit" class="btn primary" id="fSave">שמירה</button></div>
+    </div>
+  </form>
+</dialog>
+
+<script id="app">
+const SEED = /*SEED*/[]/*END*/;
+const CATS={exam:"מבחנים",elect:"מבחני בחירה",hol:"חגים וחופשות",evt:"אירועים"};
+const TYPE1={exam:"מבחן",elect:"מבחן בחירה",hol:"חג / חופשה",evt:"אירוע"};
+const MONTHS=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
+const DOWS=["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"];
+const LS="y13-events-v2";
+const STAMP="9.12.2026";
+const CLASSES=["י13","ח6"];
+const DEF_CLS="י13";
+const clsOf=e=>CLASSES.includes(e.cls)?e.cls:DEF_CLS;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const key=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const fmt=d=>d.getDate()+"."+(d.getMonth()+1);
+const today=new Date();today.setHours(0,0,0,0);
+
+let events=[]; // {id,date,type,title,note}
+let db=null, col=null, canWrite=false;
+let cls0="all";try{cls0=localStorage.getItem("y13cls")||"all";}catch(e){}
+const state={view:"list",cls:cls0,cats:new Set(Object.keys(CATS)),past:false,month:null,sel:null,editing:null};
+
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),2200);}
+
+/* ---------- storage ---------- */
+function loadLocal(){ render(); }
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(events));return true;}catch(e){return false;}}
+const newId=()=>"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+async function upsert(ev){
+  if(col){ await col.doc(ev.id).set({date:ev.date,type:ev.type,title:ev.title,note:ev.note||"",cls:clsOf(ev)}); return; }
+  const i=events.findIndex(e=>e.id===ev.id); i>=0?events[i]=ev:events.push(ev);
+  if(!saveLocal()) throw new Error("local");
+  render();
+}
+async function remove(id){
+  if(col){ await col.doc(id).delete(); return; }
+  events=events.filter(e=>e.id!==id); saveLocal(); render();
+}
+
+/* ---------- derived ---------- */
+function sorted(){return [...events].filter(e=>e.date&&/^\d{4}-\d{2}-\d{2}$/.test(e.date)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.title||"").localeCompare(b.title||""));}
+function base(){return sorted().filter(e=>state.cls==="all"||clsOf(e)===state.cls);}
+function byDay(){const m={};base().forEach(e=>{(m[e.date]??=[]).push(e);});return m;}
+function items(){
+  const out=[];
+  base().forEach(e=>{
+    const d=parse(e.date), last=out[out.length-1];
+    const grp=e.type==="hol"?(["פסח","ליל הסדר","חג שני","אסרו חג"].includes(e.title)?"חופשת פסח":e.title):null;
+    if(grp&&last&&last.grp===grp&&clsOf(last)===clsOf(e)&&(d-last.end)/864e5===1){last.end=d;last.ids.push(e.id);return;}
+    out.push({...e,grp,start:d,end:d,ids:[e.id],title:grp||e.title});
+  });
+  return out;
+}
+
+/* ---------- render ---------- */
+function renderNext(){
+  const n=base().find(e=>(e.type==="exam"||e.type==="elect")&&parse(e.date)>=today);
+  const box=$("next");
+  if(!n){box.innerHTML='<div class="t">אין מבחנים קרובים ברשימה</div>';return;}
+  const d=parse(n.date), days=Math.round((d-today)/864e5);
+  box.innerHTML=`<div class="n">${days===0?"היום":days}${days===0?"":"<small>ימים</small>"}</div>
+  <div><div class="d">המבחן הבא</div><div class="t">${esc(n.title)}</div><div class="d">יום ${DOWS[d.getDay()]}, ${fmt(d)}.${d.getFullYear()}</div></div>`;
+}
+function renderList(){
+  const el=$("list");el.innerHTML="";
+  const vis=items().filter(i=>state.cats.has(i.type)&&(state.past||i.end>=today));
+  if(!vis.length){el.innerHTML='<p class="empty-msg" style="margin-top:20px">אין מה להציג. הוסיפו מבחן בכפתור "+ הוספה", הפעילו קטגוריה, או סמנו "הצג תאריכים שעברו".</p>';return;}
+  let cur="";
+  vis.forEach(i=>{
+    const mk=i.start.getFullYear()+"-"+i.start.getMonth();
+    if(mk!==cur){cur=mk;
+      const cnt=vis.filter(x=>x.start.getFullYear()+"-"+x.start.getMonth()===mk&&(x.type==="exam"||x.type==="elect")).length;
+      const h=document.createElement("div");h.className="month-h";
+      h.innerHTML=`${MONTHS[i.start.getMonth()]} ${i.start.getFullYear()}<span>${cnt?cnt+(cnt===1?" מבחן":" מבחנים"):""}</span>`;el.appendChild(h);}
+    const r=document.createElement("button");
+    r.className="row "+i.type+(i.end<today?" past":"");
+    const range=i.end>i.start;
+    r.innerHTML=`<div class="dt">${range?fmt(i.start)+"–"+fmt(i.end):fmt(i.start)}<small>${range?DOWS[i.start.getDay()]+"–"+DOWS[i.end.getDay()]:"יום "+DOWS[i.start.getDay()]}</small></div>
+      <div><div class="ti">${state.cls==="all"?`<span class="badge">${esc(clsOf(i))}</span>`:""}${esc(i.title)}</div>${i.note?`<div class="de">${esc(i.note)}</div>`:""}</div>${canWrite?'<span class="ed">עריכה</span>':""}`;
+    r.onclick=()=>{ if(range){ state.month=new Date(i.start.getFullYear(),i.start.getMonth(),1); state.sel=key(i.start); setView("cal"); showDetail(i.start);} else openEdit(events.find(e=>e.id===i.id)); };
+    el.appendChild(r);
+  });
+}
+function renderCal(){
+  if(!state.month) state.month=new Date(today.getFullYear(),today.getMonth(),1);
+  const y=state.month.getFullYear(),m=state.month.getMonth(),map=byDay();
+  $("mTitle").textContent=MONTHS[m]+" "+y;
+  const g=$("grid");g.innerHTML="";
+  DOWS.forEach(d=>{const x=document.createElement("div");x.className="dow";x.textContent=d;g.appendChild(x);});
+  const start=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();
+  for(let i=0;i<start;i++){const c=document.createElement("div");c.className="cell empty";g.appendChild(c);}
+  for(let d=1;d<=days;d++){
+    const dt=new Date(y,m,d),k=key(dt),evs=(map[k]||[]).filter(e=>state.cats.has(e.type));
+    const c=document.createElement("button");
+    c.className="cell"+(dt.getDay()>=5?" weekend":"")+(+dt===+today?" today":"")+(state.sel===k?" sel":"");
+    c.setAttribute("aria-label",`${d} ${MONTHS[m]}${evs.length?": "+evs.map(e=>e.title).join(", "):""}`);
+    c.innerHTML=`<span class="num">${d}</span>`+evs.map(e=>`<span class="ev ${e.type}">${state.cls==="all"?esc(clsOf(e))+" · ":""}${esc(e.title)}</span>`).join("");
+    c.onclick=()=>{state.sel=k;renderCal();showDetail(dt);};
+    g.appendChild(c);
+  }
+  if(state.sel){const sd=parse(state.sel); if(sd.getMonth()===m&&sd.getFullYear()===y) showDetail(sd);}
+}
+function showDetail(dt){
+  const k=key(dt), evs=(byDay()[k]||[]);
+  const el=$("detail");
+  el.innerHTML=`<h3>יום ${DOWS[dt.getDay()]}, ${fmt(dt)}.${dt.getFullYear()}</h3>`+
+    (evs.length?evs.map(e=>`<button class="item ${e.type}" data-id="${esc(e.id)}"><b>${state.cls==="all"?esc(clsOf(e))+" · ":""}${esc(e.title)}</b>${e.note?`<br><span style="color:var(--muted);font-size:14px">${esc(e.note)}</span>`:""}</button>`).join(""):'<p class="empty-msg">אין מבחנים או אירועים ביום הזה.</p>')+
+    `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">${evs.length?`<button class="btn" id="icsDay">הוספת היום ליומן</button>`:""}${canWrite?`<button class="btn" id="addHere">+ הוספה ביום הזה</button>`:""}</div>`;
+  el.querySelectorAll(".item").forEach(b=>b.onclick=()=>openEdit(events.find(e=>e.id===b.dataset.id)));
+  const ah=$("addHere"); if(ah) ah.onclick=()=>openEdit(null,k);
+  const id=$("icsDay"); if(id) id.onclick=()=>giveFile("y13-"+k+".ics",icsText(evs),"text/calendar");
+}
+function render(){ renderNext(); state.view==="list"?renderList():renderCal(); }
+
+/* ---------- edit dialog ---------- */
+function openEdit(ev,dateKey){
+  if(!canWrite){toast("אין לך הרשאת עריכה בדף הזה");return;}
+  state.editing=ev||null;
+  $("dlgTitle").textContent=ev?"עריכה":"הוספת מבחן או אירוע";
+  $("fDate").value=ev?ev.date:(dateKey||"");
+  const cv=ev?clsOf(ev):(state.cls==="all"?DEF_CLS:state.cls);
+  const cr=document.querySelector(`input[name=c][value="${cv}"]`); if(cr) cr.checked=true;
+  document.querySelector(`input[name=t][value="${ev?ev.type:"exam"}"]`).checked=true;
+  $("fTitle").value=ev?ev.title:""; $("fNote").value=ev?(ev.note||""):"";
+  $("fDel").classList.toggle("hidden",!ev); $("fIcs").classList.toggle("hidden",!ev); $("fErr").textContent="";
+  $("dlg").showModal(); setTimeout(()=>(ev||dateKey?$("fTitle"):$("fDate")).focus(),30);
+}
+$("fCancel").onclick=()=>$("dlg").close();
+$("form").onsubmit=async e=>{
+  e.preventDefault();
+  const date=$("fDate").value, title=$("fTitle").value.trim(), note=$("fNote").value.trim();
+  const type=document.querySelector("input[name=t]:checked").value;
+  if(!date){$("fErr").textContent="בחרו תאריך.";return;}
+  if(!title){$("fErr").textContent="כתבו תיאור, למשל \"מבחן בספרות\".";return;}
+  const cl=(document.querySelector("input[name=c]:checked")||{}).value||DEF_CLS;
+  const ev={id:state.editing?state.editing.id:newId(),date,type,title,note,cls:cl};
+  $("fSave").disabled=true;
+  try{ await upsert(ev); $("dlg").close(); toast(state.editing?"השינוי נשמר":"נוסף ללוח");
+       state.sel=date; }
+  catch(err){ $("fErr").textContent=col?"השמירה נכשלה. בדקו חיבור ונסו שוב.":"השמירה נכשלה: הדפדפן חוסם שמירה מקומית."; }
+  finally{ $("fSave").disabled=false; }
+};
+$("fDel").onclick=async()=>{
+  if(!state.editing) return;
+  if(!confirm(`למחוק את "${state.editing.title}"?`)) return;
+  try{ await remove(state.editing.id); $("dlg").close(); toast("נמחק"); }
+  catch(e){ $("fErr").textContent="המחיקה נכשלה. נסו שוב."; }
+};
+$("addBtn").onclick=()=>openEdit(null, state.view==="cal"?state.sel:null);
+
+/* ---------- chips / views ---------- */
+function setCls(v){state.cls=v;try{localStorage.setItem("y13cls",v);}catch(e){}
+  $("h1").textContent=v==="all"?CLASSES.join(" + "):v;
+  [...$("clsSeg").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));
+  render();}
+["all",...CLASSES].forEach(v=>{const b=document.createElement("button");b.dataset.v=v;b.textContent=v==="all"?"הכל":v;b.onclick=()=>setCls(v);$("clsSeg").appendChild(b);});
+$("clsTypes").innerHTML=CLASSES.map((c,i)=>`<label><input type="radio" name="c" value="${c}"${i?"":" checked"}> ${c}</label>`).join("");
+$("chips").innerHTML="";
+Object.entries(CATS).forEach(([k,v])=>{
+  const b=document.createElement("button");b.className="chip "+k;b.setAttribute("aria-pressed","true");
+  b.innerHTML=`<i></i>${v}`;
+  b.onclick=()=>{state.cats.has(k)?state.cats.delete(k):state.cats.add(k);b.setAttribute("aria-pressed",state.cats.has(k));render();};
+  $("chips").appendChild(b);
+});
+function setView(v){state.view=v;
+  $("vList").setAttribute("aria-pressed",v==="list");$("vCal").setAttribute("aria-pressed",v==="cal");
+  $("list").classList.toggle("hidden",v!=="list");$("cal").classList.toggle("hidden",v!=="cal");
+  $("pastWrap").classList.toggle("hidden",v!=="list");
+  try{localStorage.setItem("y13view",v);}catch(e){}
+  render();}
+$("vList").onclick=()=>setView("list"); $("vCal").onclick=()=>setView("cal");
+$("showPast").onchange=e=>{state.past=e.target.checked;render();};
+$("prev").onclick=()=>{state.month=new Date(state.month.getFullYear(),state.month.getMonth()-1,1);renderCal();};
+$("nextM").onclick=()=>{state.month=new Date(state.month.getFullYear(),state.month.getMonth()+1,1);renderCal();};
+
+/* ---------- downloads ---------- */
+let downloads=null;
+async function giveFile(filename,data,mime){
+  if(downloads){
+    try{await downloads.save({filename,data});}
+    catch(e){ if(e&&e.code!=="declined") toast("ההורדה לא הושלמה"); }
+    return;
+  }
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:mime}));a.download=filename;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+}
+function icsText(list){
+  const pad=n=>String(n).padStart(2,"0"), ymd=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate());
+  const escI=s=>String(s||"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");
+  const now=new Date(), stamp=now.getUTCFullYear()+pad(now.getUTCMonth()+1)+pad(now.getUTCDate())+"T"+pad(now.getUTCHours())+pad(now.getUTCMinutes())+"00Z";
+  const L=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//y13//exams//HE","CALSCALE:GREGORIAN","X-WR-CALNAME:י13 מבחנים"];
+  list.forEach(e=>{
+    const d=parse(e.date), n=new Date(d);n.setDate(n.getDate()+1);
+    L.push("BEGIN:VEVENT","UID:"+e.id+"@y13","DTSTAMP:"+stamp,"DTSTART;VALUE=DATE:"+ymd(d),"DTEND;VALUE=DATE:"+ymd(n),
+      "SUMMARY:"+escI(clsOf(e)+": "+e.title),"TRANSP:TRANSPARENT");
+    if(e.note) L.push("DESCRIPTION:"+escI(e.note));
+    if(e.type==="exam"||e.type==="elect") L.push("BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+escI(clsOf(e)+": "+e.title),"TRIGGER:-PT63H","END:VALARM");
+    L.push("END:VEVENT");
+  });
+  L.push("END:VCALENDAR"); return L.join("\r\n");
+}
+$("dlIcs").onclick=()=>giveFile("exams.ics",icsText(base().filter(e=>e.type!=="hol")),"text/calendar");
+function icsOne(ev){ if(ev) giveFile("y13-"+ev.date+".ics",icsText([ev]),"text/calendar"); }
+$("fIcs").onclick=()=>icsOne(state.editing);
+if(false)$("dlHtml").onclick=()=>{
+  const clean=sorted().map(e=>({id:e.id,date:e.date,type:e.type,title:e.title,note:e.note||"",cls:clsOf(e)}));
+  const doc=document.documentElement.cloneNode(true);
+  ["list","grid","next","chips","clsSeg","clsTypes"].forEach(id=>{const n=doc.querySelector("#"+id); if(n) n.innerHTML="";});
+  const det=doc.querySelector("#detail"); if(det) det.innerHTML='<p class="empty-msg">בחרו יום בלוח כדי לראות פרטים או להוסיף.</p>';
+  doc.querySelectorAll("script").forEach(n=>{ if(n.id!=="app") n.remove(); });
+  doc.querySelectorAll("dialog[open]").forEach(n=>n.removeAttribute("open"));
+  const app=doc.querySelector("#app");
+  const A="/"+"*SEED*"+"/", B="/"+"*END*"+"/";
+  const t=app.textContent, i=t.indexOf(A), j=t.indexOf(B);
+  app.textContent=t.slice(0,i)+A+JSON.stringify(clean).replace(/</g,"\\u003c")+t.slice(j);
+  giveFile("y13-exams.html","<!DOCTYPE html>\n"+doc.outerHTML,"text/html");
+};
+
+/* ---------- boot ---------- */
+let saved=null;try{saved=localStorage.getItem("y13view");}catch(e){}
+setCls(state.cls);
+setView(saved==="cal"?"cal":"list");
+
+
+async function load(){
+  try{
+    const r=await fetch("events.json?t="+Date.now(),{cache:"no-store"});
+    if(!r.ok) throw new Error(r.status);
+    const data=await r.json();
+    if(!Array.isArray(data)||!data.length) throw new Error("empty");
+    events=data;
+    $("status").textContent="מתעדכן אוטומטית · עדכון אחרון: "+STAMP;
+  }catch(err){
+    $("status").textContent="אין כרגע חיבור. מוצג המידע השמור במכשיר.";
+    try{const raw=localStorage.getItem(LS); if(raw) events=JSON.parse(raw);}catch(e){}
+  }
+  try{localStorage.setItem(LS,JSON.stringify(events));}catch(e){}
+  render();
+}
+load();
+</script>
+</body>
+</html>
