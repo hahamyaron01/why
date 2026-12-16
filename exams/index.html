@@ -31,6 +31,16 @@ header{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
 h1{font-family:"Rubik","Assistant",sans-serif;font-weight:800;font-size:clamp(34px,8vw,56px);line-height:1;margin:6px 0 4px}
 .sub{color:var(--muted);margin:0 0 4px}
 .status{font-size:13px;color:var(--muted);margin:0 0 16px}
+.changes{background:var(--surface);border:1px solid var(--today);border-inline-start:5px solid var(--today);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.changes h3{margin:0 0 8px;font-family:"Rubik",sans-serif;font-size:16px;display:flex;align-items:center;gap:7px}
+.changes h3 span{background:var(--today);color:#16213A;border-radius:999px;font-size:13px;padding:1px 9px;font-family:"Assistant",sans-serif}
+.changes ul{margin:0;padding-inline-start:18px;font-size:15px;line-height:1.6}
+.changes li{margin-bottom:2px}
+.changes .ch-add{color:var(--exam);font-weight:700}
+.changes .ch-del{color:var(--muted);font-weight:700}
+.changes .ch-mv{color:var(--elect);font-weight:700}
+.changes .more{color:var(--muted);font-size:14px;margin:6px 0 0}
+.changes button{margin-top:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:700;font-size:14px;padding:7px 14px;border-radius:10px;cursor:pointer}
 .next{background:var(--ink);color:var(--bg);border-radius:18px;padding:18px 20px;display:flex;gap:18px;align-items:center;margin-bottom:18px}
 .next .n{font-family:"Rubik",sans-serif;font-weight:800;font-size:52px;line-height:.9;min-width:64px;text-align:center}
 .next .n small{display:block;font-size:14px;font-weight:500;opacity:.75;margin-top:6px}
@@ -105,6 +115,8 @@ textarea{min-height:70px;resize:vertical}
   <div class="seg" id="clsSeg" role="group" aria-label="כיתה" style="margin:2px 0 10px"></div>
   <p class="status" id="status">טוען…</p>
 
+  <section id="changes" class="changes hidden" aria-live="polite"></section>
+
   <div class="next" id="next"></div>
 
   <div class="bar">
@@ -167,6 +179,7 @@ const TYPE1={exam:"מבחן",elect:"מבחן בחירה",hol:"חג / חופשה"
 const MONTHS=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
 const DOWS=["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"];
 const LS="y13-events-v2";
+const SNAP="y13-seen-v1";
 const STAMP="9.12.2026";
 const CLASSES=["י13","ח6"];
 const DEF_CLS="י13";
@@ -430,6 +443,50 @@ function fromSheet(text){
 }
 function stamp(){const d=new Date();return d.getDate()+"."+(d.getMonth()+1)+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
 
+const sig=e=>[clsOf(e),e.type,(e.title||"").trim()].join("|");
+const snapOf=list=>list.map(e=>sig(e)+"|"+e.date);
+
+function diffSnap(oldKeys,list){
+  const now=snapOf(list), o=new Set(oldKeys), n=new Set(now);
+  let added=now.filter(k=>!o.has(k)), removed=oldKeys.filter(k=>!n.has(k));
+  const moved=[];
+  added.slice().forEach(a=>{
+    const base=a.slice(0,a.lastIndexOf("|"));
+    const m=removed.find(r=>r.slice(0,r.lastIndexOf("|"))===base);
+    if(m){ moved.push([m.slice(m.lastIndexOf("|")+1), a.slice(a.lastIndexOf("|")+1), base]);
+      added=added.filter(x=>x!==a); removed=removed.filter(x=>x!==m); }
+  });
+  return {added,removed,moved};
+}
+function nice(key){
+  const p=key.split("|"), date=p[3], cls=p[0], title=p[2];
+  const d=parse(date);
+  return (cls?cls+" · ":"")+title+" — "+fmt(d)+"."+d.getFullYear();
+}
+function showChanges(){
+  let prev=null;
+  try{const raw=localStorage.getItem(SNAP); if(raw) prev=JSON.parse(raw);}catch(e){}
+  const save=()=>{ try{localStorage.setItem(SNAP,JSON.stringify(snapOf(events)));}catch(e){} };
+  if(!Array.isArray(prev)){ save(); return; }           // first visit: nothing to compare
+  const {added,removed,moved}=diffSnap(prev,events);
+  const total=added.length+removed.length+moved.length;
+  const box=$("changes");
+  if(!total){ box.classList.add("hidden"); save(); return; }
+  const lines=[];
+  moved.forEach(([from,to,base])=>{
+    const p=base.split("|"), a=parse(from), b=parse(to);
+    lines.push(`<li><span class="ch-mv">זז</span> ${esc((p[0]?p[0]+" · ":"")+p[2])} — מ־${fmt(a)} ל־${fmt(b)}.${b.getFullYear()}</li>`);
+  });
+  added.forEach(k=>lines.push(`<li><span class="ch-add">נוסף</span> ${esc(nice(k))}</li>`));
+  removed.forEach(k=>lines.push(`<li><span class="ch-del">בוטל</span> ${esc(nice(k))}</li>`));
+  const show=lines.slice(0,8), rest=lines.length-show.length;
+  box.innerHTML=`<h3>מה השתנה <span>${total}</span></h3><ul>${show.join("")}</ul>`+
+    (rest>0?`<p class="more">ועוד ${rest}…</p>`:"")+
+    `<button id="chOk">הבנתי</button>`;
+  box.classList.remove("hidden");
+  $("chOk").onclick=()=>{ save(); box.classList.add("hidden"); };
+}
+
 async function load(){
   let src="";
   try{
@@ -453,7 +510,10 @@ async function load(){
   else if(src==="גיבוי") $("status").textContent="מוצג מהגיבוי בשרת · נטען "+stamp();
   else if(src==="שמור") $("status").textContent="אין חיבור · מוצגת הגרסה האחרונה שנשמרה במכשיר";
   else $("status").textContent="לא הצלחנו לטעון את הנתונים. נסו לרענן.";
-  if(src==="הגיליון"||src==="גיבוי"){ try{localStorage.setItem(LS,JSON.stringify(events));}catch(e){} }
+  if(src==="הגיליון"||src==="גיבוי"){
+    try{localStorage.setItem(LS,JSON.stringify(events));}catch(e){}
+    showChanges();
+  }
   render();
 }
 load();
