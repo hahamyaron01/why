@@ -32,7 +32,11 @@ h1{font-family:"Rubik","Assistant",sans-serif;font-weight:800;font-size:clamp(34
 .sub{color:var(--muted);margin:0 0 4px}
 .status{font-size:13px;color:var(--muted);margin:0 0 16px}
 .changes{background:var(--surface);border:1px solid var(--today);border-inline-start:5px solid var(--today);border-radius:14px;padding:12px 14px;margin-bottom:14px}
-.changes h3{margin:0 0 8px;font-family:"Rubik",sans-serif;font-size:16px;display:flex;align-items:center;gap:7px}
+.changes h3{margin:0;font-family:"Rubik",sans-serif;font-size:16px;display:flex;align-items:center;gap:7px;cursor:pointer}
+.changes ul{margin-top:8px}
+.changes h3 i{margin-inline-start:auto;font-style:normal;color:var(--muted)}
+.changes.quiet{border-color:var(--line);border-inline-start-color:var(--line)}
+.changes .dot{background:var(--today);color:#16213A;border-radius:999px;font-size:11px;font-weight:700;padding:0 7px;margin-inline-start:4px}
 .changes h3 span{background:var(--today);color:#16213A;border-radius:999px;font-size:13px;padding:1px 9px;font-family:"Assistant",sans-serif}
 .changes ul{margin:0;padding-inline-start:18px;font-size:15px;line-height:1.6}
 .changes li{margin-bottom:2px}
@@ -443,48 +447,49 @@ function fromSheet(text){
 }
 function stamp(){const d=new Date();return d.getDate()+"."+(d.getMonth()+1)+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
 
-const sig=e=>[clsOf(e),e.type,(e.title||"").trim()].join("|");
-const snapOf=list=>list.map(e=>sig(e)+"|"+e.date);
+const CHANGES_DAYS=60;
+const KINDS={add:["נוסף","ch-add"],move:["זז","ch-mv"],del:["בוטל","ch-del"],edit:["עודכן","ch-mv"]};
+let changeLog=[];
 
-function diffSnap(oldKeys,list){
-  const now=snapOf(list), o=new Set(oldKeys), n=new Set(now);
-  let added=now.filter(k=>!o.has(k)), removed=oldKeys.filter(k=>!n.has(k));
-  const moved=[];
-  added.slice().forEach(a=>{
-    const base=a.slice(0,a.lastIndexOf("|"));
-    const m=removed.find(r=>r.slice(0,r.lastIndexOf("|"))===base);
-    if(m){ moved.push([m.slice(m.lastIndexOf("|")+1), a.slice(a.lastIndexOf("|")+1), base]);
-      added=added.filter(x=>x!==a); removed=removed.filter(x=>x!==m); }
-  });
-  return {added,removed,moved};
-}
-function nice(key){
-  const p=key.split("|"), date=p[3], cls=p[0], title=p[2];
-  const d=parse(date);
-  return (cls?cls+" · ":"")+title+" — "+fmt(d)+"."+d.getFullYear();
-}
-function showChanges(){
-  let prev=null;
-  try{const raw=localStorage.getItem(SNAP); if(raw) prev=JSON.parse(raw);}catch(e){}
-  const save=()=>{ try{localStorage.setItem(SNAP,JSON.stringify(snapOf(events)));}catch(e){} };
-  if(!Array.isArray(prev)){ save(); return; }           // first visit: nothing to compare
-  const {added,removed,moved}=diffSnap(prev,events);
-  const total=added.length+removed.length+moved.length;
+function fmtD(iso){ if(!iso) return ""; const d=parse(iso); return fmt(d)+"."+d.getFullYear(); }
+
+function renderChanges(){
   const box=$("changes");
-  if(!total){ box.classList.add("hidden"); save(); return; }
-  const lines=[];
-  moved.forEach(([from,to,base])=>{
-    const p=base.split("|"), a=parse(from), b=parse(to);
-    lines.push(`<li><span class="ch-mv">זז</span> ${esc((p[0]?p[0]+" · ":"")+p[2])} — מ־${fmt(a)} ל־${fmt(b)}.${b.getFullYear()}</li>`);
-  });
-  added.forEach(k=>lines.push(`<li><span class="ch-add">נוסף</span> ${esc(nice(k))}</li>`));
-  removed.forEach(k=>lines.push(`<li><span class="ch-del">בוטל</span> ${esc(nice(k))}</li>`));
-  const show=lines.slice(0,8), rest=lines.length-show.length;
-  box.innerHTML=`<h3>מה השתנה <span>${total}</span></h3><ul>${show.join("")}</ul>`+
-    (rest>0?`<p class="more">ועוד ${rest}…</p>`:"")+
-    `<button id="chOk">הבנתי</button>`;
-  box.classList.remove("hidden");
-  $("chOk").onclick=()=>{ save(); box.classList.add("hidden"); };
+  const cut=new Date(today); cut.setDate(cut.getDate()-CHANGES_DAYS);
+  const list=changeLog.filter(c=>c.date&&parse(c.date)>=cut).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+  if(!list.length){ box.classList.add("hidden"); return; }
+  let seen=[]; try{const raw=localStorage.getItem(SNAP); if(raw) seen=JSON.parse(raw)||[];}catch(e){}
+  if(!Array.isArray(seen)) seen=[];
+  const unseen=list.filter(c=>!seen.includes(c.id));
+  const open=unseen.length>0;
+  const allNew=unseen.length===list.length;
+  const line=c=>{
+    const k=KINDS[c.kind]||KINDS.edit;
+    const when=c.kind==="move"?`מ־${fmtD(c.from)} ל־${fmtD(c.to)}`:fmtD(c.to||c.from);
+    const isNew=!allNew&&!seen.includes(c.id);
+    return `<li><span class="${k[1]}">${k[0]}</span> ${c.cls?esc(c.cls)+" · ":""}${esc(c.title)} — ${when}${isNew?' <span class="dot">חדש</span>':""}</li>`;
+  };
+  const shown=list.slice(0,10), rest=list.length-shown.length;
+  box.className="changes"+(open?"":" quiet");
+  box.innerHTML=`<h3 id="chHead">מה השתנה לאחרונה${unseen.length?`<span>${unseen.length} חדש</span>`:""}<i>${open?"▴":"▾"}</i></h3>`+
+    (open?`<ul>${shown.map(line).join("")}</ul>`+(rest>0?`<p class="more">ועוד ${rest} שינויים קודמים</p>`:"")+
+      `<button id="chOk">הבנתי</button>`:"");
+  $("chHead").onclick=()=>{
+    if(open){ box.querySelector("ul")?.classList.toggle("hidden"); box.querySelector("#chOk")?.classList.toggle("hidden"); }
+    else { try{localStorage.setItem(SNAP,JSON.stringify(seen.filter(x=>x!=="__open__")));}catch(e){}
+           box.className="changes"; box.innerHTML=`<h3 id="chHead2">מה השתנה לאחרונה<i>▴</i></h3><ul>${shown.map(line).join("")}</ul>`+
+           (rest>0?`<p class="more">ועוד ${rest} שינויים קודמים</p>`:""); $("chHead2").onclick=()=>renderChanges(); }
+  };
+  const ok=$("chOk");
+  if(ok) ok.onclick=()=>{ try{localStorage.setItem(SNAP,JSON.stringify(list.map(c=>c.id)));}catch(e){} renderChanges(); };
+}
+
+async function loadChanges(){
+  try{
+    const r=await fetch("changes.json?t="+Date.now(),{cache:"no-store"});
+    if(r.ok){ const d=await r.json(); if(Array.isArray(d)) changeLog=d; }
+  }catch(e){}
+  renderChanges();
 }
 
 async function load(){
@@ -512,7 +517,7 @@ async function load(){
   else $("status").textContent="לא הצלחנו לטעון את הנתונים. נסו לרענן.";
   if(src==="הגיליון"||src==="גיבוי"){
     try{localStorage.setItem(LS,JSON.stringify(events));}catch(e){}
-    showChanges();
+    loadChanges();
   }
   render();
 }
